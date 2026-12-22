@@ -1,11 +1,11 @@
 {
   "enabled": true,
   "message": "The game is taking a short rest. Please check back soon!",
-  "notice": "",
+  "notice": "Welcome to this game",
   "latestVersion": 1,
   "requireCode": false,
   "blockedMessage": "Your access to the game has been paused. Please ask the person who shared it with you.",
-  "paywall": true,
+  "paywall": false,
   "trialDays": 3,
   "freeCategories": [
     "animals",
