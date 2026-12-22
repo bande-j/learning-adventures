@@ -5,16 +5,28 @@
   "latestVersion": 1,
   "requireCode": false,
   "blockedMessage": "Your access to the game has been paused. Please ask the person who shared it with you.",
-  "paywall": false,
-  "trialDays": 7,
-  "freeCategories": ["animals", "colors"],
+  "paywall": true,
+  "trialDays": 3,
+  "freeCategories": [
+    "animals",
+    "colors"
+  ],
   "payment": {
-    "whatsapp": "",
+    "whatsapp": "237679701699",
     "message": "Your free trial has ended. To unlock every lesson, tap the green button to chat with us on WhatsApp. After you pay, you will receive a code to type into the game.",
     "plans": [
-      { "label": "1 month", "price": "" },
-      { "label": "6 months", "price": "" },
-      { "label": "1 year", "price": "" }
+      {
+        "label": "1 month",
+        "price": "500"
+      },
+      {
+        "label": "6 months",
+        "price": "2000"
+      },
+      {
+        "label": "1 year",
+        "price": "3000"
+      }
     ]
   },
   "people": []
