@@ -46,6 +46,12 @@ button.small { padding: 6px 10px; font-size: 13px; }
   <h1>🎛️ Control Panel</h1>
   <p class="sub">Choose the trial, the payment details and who can play, then copy the result into <b>status.json</b> on GitHub. Nothing here changes the game until you do that.</p>
 
+  <div class="warn" id="addrBox" style="display:none">
+    <b>You opened this panel from a saved file.</b> It still works. It needs the web address of your game, so it can load and
+    link to it. Check it here:
+    <input type="text" id="addrUrl" style="margin-top:6px">
+  </div>
+
   <div class="card">
     <h2>1. The whole game</h2>
     <div class="switch"><input type="checkbox" id="enabled"> <span id="enabledLabel">Game is ON for everyone</span></div>
@@ -112,9 +118,12 @@ button.small { padding: 6px 10px; font-size: 13px; }
 </div>
 
 <script>
-const BASE = new URL("./", location.href).href;
-const GAME_URL = BASE;
-const STATUS_URL = BASE + "status.json";
+const ONLINE = /^https?:$/.test(location.protocol);
+const DEFAULT_GAME_URL = "https://bande-j.github.io/learning-adventures/";
+function savedValue(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+// Opened from the website: use that address. Opened as a saved file: use the address typed in the yellow box.
+let GAME_URL = ONLINE ? new URL("./", location.href).href : (savedValue("learnAdvGameUrl") || DEFAULT_GAME_URL);
+let STATUS_URL = GAME_URL + "status.json";
 const KEY = "learnAdvPanelData";
 
 function sha256Hex(message) {
@@ -432,22 +441,40 @@ function syncInputs() {
 [["message","message"],["notice","notice"],["blockedMessage","blockedMessage"],["latestVersion","latestVersion"],["trialDays","trialDays"],["whatsapp","whatsapp"],["payMessage","payMessage"]]
   .forEach(([id, key]) => { $(id).oninput = () => { state[key] = $(id).value; refreshOut(); }; });
 
-// the GitHub edit link is worked out from the address of this page
-(function setEditLink() {
-  const h = location.hostname;
+// the GitHub edit link is worked out from the game's web address
+function updateLinks() {
+  STATUS_URL = GAME_URL + "status.json";
   let url = "";
-  if (h.endsWith(".github.io")) {
-    const user = h.split(".")[0];
-    const repo = location.pathname.split("/")[1] || (user + ".github.io");
-    url = "https://github.com/" + user + "/" + repo + "/edit/main/status.json";
-  } else {
-    try { url = localStorage.getItem("learnAdvEditUrl") || ""; } catch (e) {}
-    $("editBox").style.display = "block";
-    $("editUrl").value = url;
-    $("editUrl").oninput = () => { try { localStorage.setItem("learnAdvEditUrl", $("editUrl").value.trim()); } catch (e) {} $("editLink").href = $("editUrl").value.trim() || "#"; };
-  }
+  try {
+    const u = new URL(GAME_URL);
+    if (u.hostname.endsWith(".github.io")) {
+      const user = u.hostname.split(".")[0];
+      const repo = u.pathname.split("/").filter(Boolean)[0] || (user + ".github.io");
+      url = "https://github.com/" + user + "/" + repo + "/edit/main/status.json";
+    }
+  } catch (e) {}
+  if (!url) url = savedValue("learnAdvEditUrl");
+  const known = /^https:\/\/github\.com\//.test(url) && GAME_URL.includes(".github.io");
   $("editLink").href = url || "#";
-})();
+  $("editBox").style.display = known ? "none" : "block";
+  $("editUrl").value = url;
+}
+$("editUrl").oninput = () => { try { localStorage.setItem("learnAdvEditUrl", $("editUrl").value.trim()); } catch (e) {} $("editLink").href = $("editUrl").value.trim() || "#"; };
+
+if (!ONLINE) {
+  $("addrBox").style.display = "block";
+  $("addrUrl").value = GAME_URL;
+  $("addrUrl").oninput = () => {
+    let v = $("addrUrl").value.trim();
+    if (v && !v.endsWith("/")) v += "/";
+    if (/^https?:\/\//.test(v)) {
+      GAME_URL = v;
+      try { localStorage.setItem("learnAdvGameUrl", v); } catch (e) {}
+      updateLinks();
+    }
+  };
+}
+updateLinks();
 
 syncInputs();
 renderCats();
