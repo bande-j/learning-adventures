@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Kids Learning Adventure - Control Panel</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Trebuchet MS", Arial, sans-serif; background: #f0edff; color: #29234e; padding: 14px; }
+.wrap { max-width: 760px; margin: auto; }
+h1 { font-size: 24px; margin: 6px 0 2px; }
+h2 { font-size: 19px; margin: 0 0 10px; }
+.sub { color: #5a5280; margin: 0 0 14px; }
+.card { background: #fff; border-radius: 18px; padding: 16px; margin: 12px 0; box-shadow: 0 3px 10px #0002; }
+label { display: block; font-weight: bold; margin: 10px 0 4px; }
+input[type=text], input[type=number], input[type=date], input[type=tel], textarea { width: 100%; font: inherit; padding: 10px; border: 2px solid #c9c0f0; border-radius: 10px; }
+textarea { min-height: 70px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.switch { display: flex; align-items: center; gap: 10px; font-weight: bold; margin: 8px 0; }
+.switch input { width: 26px; height: 26px; flex: none; }
+button, .btn { font: inherit; font-weight: bold; border: 0; border-radius: 12px; padding: 10px 14px; background: #592cbd; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.light { background: #e9e5ff; color: #43258c; }
+button.red { background: #ffe3e3; color: #8a1c1c; }
+button.green { background: #2e9e5b; }
+button.small { padding: 6px 10px; font-size: 13px; }
+.person { border: 2px solid #e1dbfa; border-radius: 14px; padding: 12px; margin: 10px 0; }
+.person.off { background: #fff4f4; border-color: #f2c4c4; }
+.person .top { display: flex; gap: 8px; flex-wrap: wrap; }
+.person .top > div { flex: 1 1 150px; }
+.note { font-size: 14px; color: #5a5280; margin: 6px 0; }
+.warn { background: #fff3c4; border-radius: 10px; padding: 10px; margin: 10px 0; font-size: 14px; }
+.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 10px; }
+.cats label { font-weight: normal; display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+.cats input { width: 20px; height: 20px; }
+.plan { display: flex; gap: 8px; margin: 6px 0; align-items: center; }
+.plan input { flex: 1; }
+#out { font-family: monospace; font-size: 13px; min-height: 220px; background: #1f1b3a; color: #c8f7dc; border-color: #1f1b3a; }
+.ok { color: #1b7a3d; font-weight: bold; }
+.badge { font-size: 13px; background: #e6f7ee; color: #14532d; border-radius: 8px; padding: 2px 8px; margin-left: 6px; }
+.badge.bad { background: #ffe3e3; color: #8a1c1c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎛️ Control Panel</h1>
+  <p class="sub">Choose the trial, the payment details and who can play, then copy the result into <b>status.json</b> on GitHub. Nothing here changes the game until you do that.</p>
+
+  <div class="card">
+    <h2>1. The whole game</h2>
+    <div class="switch"><input type="checkbox" id="enabled"> <span id="enabledLabel">Game is ON for everyone</span></div>
+    <label for="message">Message when the game is switched off for everyone</label>
+    <textarea id="message"></textarea>
+    <label for="notice">Short note on the welcome screen (optional)</label>
+    <input type="text" id="notice" placeholder="For example: New lessons added!">
+    <label for="latestVersion">Latest game version (change it only when you upload a new game)</label>
+    <input type="number" id="latestVersion" min="1" step="1">
+  </div>
+
+  <div class="card">
+    <h2>2. Free trial and payment</h2>
+    <div class="switch"><input type="checkbox" id="paywall"> <span>Free trial, then only the free lessons (payment needed)</span></div>
+    <p class="note">When this is ON, every new phone gets a free trial with all lessons. After the trial only the lessons you tick below stay open. Customers who pay get a code (section 3) that unlocks everything until its end date.</p>
+    <label for="trialDays">Trial length (days)</label>
+    <input type="number" id="trialDays" min="1" max="60" step="1">
+    <label>Lessons that stay FREE after the trial</label>
+    <div class="cats" id="cats"></div>
+    <label for="whatsapp">Your WhatsApp number for payments (with country code, digits only)</label>
+    <input type="tel" id="whatsapp" placeholder="For example 2376XXXXXXXX">
+    <p class="note">The game shows a green <b>Pay on WhatsApp</b> button. Your number is not shown as text, and your MoMo or Orange Money details stay private until you send them in the chat.</p>
+    <label for="payMessage">Message on the payment screen</label>
+    <textarea id="payMessage"></textarea>
+    <label>Plans and prices (shown on the payment screen)</label>
+    <div id="plans"></div>
+    <button class="light small" onclick="addPlan()">➕ Add a plan</button>
+    <div id="payWarn" class="warn" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Customers and people</h2>
+    <p class="note">One line for each person who paid or who you want to control. Each gets a <b>code</b>. Set an <b>end date</b> for a paid period, or leave it empty for no end. Switch a person off to block only them. Codes are kept on this device; GitHub only gets a scrambled version.</p>
+    <div class="switch"><input type="checkbox" id="requireCode"> <span>Private mode: ONLY people with a code can play (no trial)</span></div>
+    <label for="blockedMessage">Message shown to a person you switch off</label>
+    <textarea id="blockedMessage"></textarea>
+    <div id="people"></div>
+    <div class="row">
+      <button onclick="addPerson()">➕ Add a person</button>
+      <button class="light" onclick="importLive()">⬇️ Load what is on GitHub now</button>
+    </div>
+    <div class="note" id="importMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Copy into GitHub</h2>
+    <textarea id="out" readonly spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="green" onclick="copyOut()">📋 Copy</button>
+      <a class="btn" id="editLink" target="_blank" rel="noopener">✏️ Open status.json on GitHub</a>
+    </div>
+    <div id="editBox" style="display:none">
+      <label for="editUrl">Your GitHub edit link for status.json</label>
+      <input type="text" id="editUrl" placeholder="https://github.com/YOUR-NAME/YOUR-REPOSITORY/edit/main/status.json">
+    </div>
+    <p class="note" id="copyMsg"></p>
+    <ol class="note">
+      <li>Tap <b>Copy</b>.</li>
+      <li>Tap <b>Open status.json on GitHub</b> (sign in if asked).</li>
+      <li>Select everything in the editor, <b>paste</b>, then tap <b>Commit changes</b>.</li>
+      <li>Wait 1 to 2 minutes. Phones obey the next time they open the game while online.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+const BASE = new URL("./", location.href).href;
+const GAME_URL = BASE;
+const STATUS_URL = BASE + "status.json";
+const KEY = "learnAdvPanelData";
+
+function sha256Hex(message) {
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++) if (primes.every(q => n % q)) primes.push(n);
+    const frac = x => Math.floor((x - Math.floor(x)) * 4294967296);
+    const K = primes.map(q => frac(Math.cbrt(q)));
+    const H = primes.slice(0, 8).map(q => frac(Math.sqrt(q)));
+    const ror = (x, n) => (x >>> n) | (x << (32 - n));
+
+    const bytes = new TextEncoder().encode(message);
+    const len = bytes.length;
+    const data = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+    data.set(bytes);
+    data[len] = 0x80;
+    const dv = new DataView(data.buffer);
+    dv.setUint32(data.length - 4, (len * 8) >>> 0);
+    dv.setUint32(data.length - 8, Math.floor((len * 8) / 4294967296));
+
+    const w = new Uint32Array(64);
+    for (let off = 0; off < data.length; off += 64) {
+        for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+        for (let i = 16; i < 64; i++) {
+            const s0 = ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+            const s1 = ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+            const t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+            const t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+            h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+        H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return H.map(x => x.toString(16).padStart(8, "0")).join("");
+}
+
+function normCode(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+function codeHash(c) { return sha256Hex(normCode(c)).slice(0, 24); }
+
+const $ = id => document.getElementById(id);
+const CATS = [["lab","ABC Letter Lab"],["alphabet","Alphabet"],["reading","Reading & Spelling"],["numbers","Counting"],["math","Add & Subtract"],["shapes","Shapes"],["time","Telling Time"],["days","Days of the Week"],["months","Months of the Year"],["animals","Animals"],["wild","African Animals"],["fruits","Fruits"],["food","Local Foods"],["colors","Colours"],["kitchen","Kitchen Things"],["home","Home Things"],["body","Body Parts"],["family","Family & People"],["ict","ICT Tools"]];
+
+const defaults = {
+  enabled: true,
+  message: "The game is taking a short rest. Please check back soon!",
+  notice: "",
+  latestVersion: 1,
+  requireCode: false,
+  blockedMessage: "Your access to the game has been paused. Please ask the person who shared it with you.",
+  paywall: false,
+  trialDays: 7,
+  freeCategories: ["animals", "colors"],
+  whatsapp: "",
+  payMessage: "Your free trial has ended. To unlock every lesson, tap the green button to chat with us on WhatsApp. After you pay, you will receive a code to type into the game.",
+  plans: [{ label: "1 month", price: "" }, { label: "6 months", price: "" }, { label: "1 year", price: "" }],
+  people: []        // { name, code, hash, on, expires, message }
+};
+let state;
+try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { state = Object.assign({}, defaults); }
+if (!Array.isArray(state.people)) state.people = [];
+if (!Array.isArray(state.plans)) state.plans = [];
+if (!Array.isArray(state.freeCategories)) state.freeCategories = defaults.freeCategories.slice();
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function randomCode(name) {
+  const letters = (String(name || "").toUpperCase().replace(/[^A-Z]/g, "") + "PLAY").slice(0, 3);
+  return letters + "-" + String(1000 + Math.floor(Math.random() * 9000));
+}
+function personHash(p) { return p.code ? codeHash(p.code) : (p.hash || ""); }
+
+function isoDate(d) { return d.toISOString().slice(0, 10); }
+function plusDays(n) { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); return isoDate(d); }
+function plusMonths(n) { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + n); return isoDate(d); }
+function niceDate(iso) {
+  const t = Date.parse(iso + "T12:00:00Z");
+  return isFinite(t) ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : iso;
+}
+
+function buildOutput() {
+  const people = state.people.filter(p => personHash(p)).map(p => {
+    const o = { name: p.name || "Person", hash: personHash(p), on: p.on !== false };
+    if (p.expires) o.expires = p.expires;
+    if (p.message && p.message.trim()) o.message = p.message.trim();
+    return o;
+  });
+  return {
+    enabled: state.enabled,
+    message: state.message,
+    notice: state.notice,
+    latestVersion: Number(state.latestVersion) || 1,
+    requireCode: state.requireCode,
+    blockedMessage: state.blockedMessage,
+    paywall: state.paywall,
+    trialDays: Math.max(1, Number(state.trialDays) || 7),
+    freeCategories: state.freeCategories,
+    payment: {
+      whatsapp: String(state.whatsapp || "").replace(/\D/g, ""),
+      message: state.payMessage,
+      plans: state.plans.filter(pl => pl.label && pl.label.trim()).map(pl => ({ label: pl.label.trim(), price: (pl.price || "").trim() }))
+    },
+    people: people
+  };
+}
+
+function refreshOut() {
+  $("out").value = JSON.stringify(buildOutput(), null, 2);
+  $("enabledLabel").textContent = state.enabled ? "Game is ON for everyone" : "Game is OFF for everyone";
+  const warns = [];
+  if (state.paywall) {
+    if (String(state.whatsapp || "").replace(/\D/g, "").length < 6) warns.push("Add your WhatsApp number, otherwise customers cannot contact you.");
+    if (!state.plans.some(pl => pl.label && pl.price)) warns.push("Add at least one plan with a price.");
+    if (!state.freeCategories.length) warns.push("No free lessons are ticked: after the trial nothing will be open.");
+  }
+  if (state.requireCode && !state.people.some(p => personHash(p) && p.on !== false)) warns.push("Private mode is ON but nobody can play yet. Add people first.");
+  const w = $("payWarn");
+  w.style.display = warns.length ? "block" : "none";
+  w.innerHTML = warns.map(t => "\u26A0\uFE0F " + t).join("<br>");
+  save();
+}
+
+function renderCats() {
+  const box = $("cats");
+  box.innerHTML = "";
+  CATS.forEach(([id, name]) => {
+    const l = document.createElement("label");
+    const c = document.createElement("input");
+    c.type = "checkbox";
+    c.checked = state.freeCategories.includes(id);
+    c.onchange = () => {
+      state.freeCategories = state.freeCategories.filter(x => x !== id);
+      if (c.checked) state.freeCategories.push(id);
+      refreshOut();
+    };
+    l.appendChild(c);
+    l.appendChild(document.createTextNode(name));
+    box.appendChild(l);
+  });
+}
+
+function renderPlans() {
+  const box = $("plans");
+  box.innerHTML = "";
+  state.plans.forEach((pl, i) => {
+    const row = document.createElement("div");
+    row.className = "plan";
+    const a = document.createElement("input"); a.type = "text"; a.value = pl.label || ""; a.placeholder = "Plan, e.g. 1 month";
+    a.oninput = () => { pl.label = a.value; refreshOut(); };
+    const b = document.createElement("input"); b.type = "text"; b.value = pl.price || ""; b.placeholder = "Price, e.g. 2,000 FCFA";
+    b.oninput = () => { pl.price = b.value; refreshOut(); };
+    const d = document.createElement("button"); d.className = "red small"; d.textContent = "✖";
+    d.onclick = () => { state.plans.splice(i, 1); renderPlans(); refreshOut(); };
+    row.appendChild(a); row.appendChild(b); row.appendChild(d);
+    box.appendChild(row);
+  });
+}
+function addPlan() { state.plans.push({ label: "", price: "" }); renderPlans(); refreshOut(); }
+
+function renderPeople() {
+  const box = $("people");
+  box.innerHTML = "";
+  if (!state.people.length) {
+    const none = document.createElement("div");
+    none.className = "note";
+    none.textContent = "No people yet. Tap \u201CAdd a person\u201D when someone pays.";
+    box.appendChild(none);
+  }
+  state.people.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "person" + (p.on === false ? " off" : "");
+
+    const top = document.createElement("div");
+    top.className = "top";
+
+    const nameBox = document.createElement("div");
+    const nl = document.createElement("label"); nl.textContent = "Name";
+    const ni = document.createElement("input"); ni.type = "text"; ni.value = p.name || ""; ni.placeholder = "For example: Mrs Ada";
+    ni.oninput = () => { p.name = ni.value; refreshOut(); };
+    nameBox.appendChild(nl); nameBox.appendChild(ni);
+
+    const codeBox = document.createElement("div");
+    const cl = document.createElement("label"); cl.textContent = "Code";
+    const row = document.createElement("div"); row.className = "row"; row.style.flexWrap = "nowrap";
+    const ci = document.createElement("input"); ci.type = "text"; ci.value = p.code || ""; ci.placeholder = p.hash ? "(code not saved here)" : "Type or make a code";
+    ci.oninput = () => { p.code = ci.value.trim(); refreshOut(); };
+    const dice = document.createElement("button"); dice.className = "light"; dice.textContent = "🎲"; dice.title = "Make a code";
+    dice.onclick = () => { p.code = randomCode(p.name); ci.value = p.code; refreshOut(); };
+    row.appendChild(ci); row.appendChild(dice);
+    codeBox.appendChild(cl); codeBox.appendChild(row);
+    top.appendChild(nameBox); top.appendChild(codeBox);
+    el.appendChild(top);
+
+    const dl = document.createElement("label"); dl.textContent = "Access ends on (empty = no end date)";
+    const dr = document.createElement("div"); dr.className = "row";
+    const di = document.createElement("input"); di.type = "date"; di.value = p.expires || ""; di.style.flex = "1 1 160px"; di.style.width = "auto";
+    di.onchange = () => { p.expires = di.value; refreshOut(); status(); };
+    const status = () => { badge.textContent = !p.expires ? "No end date" : (Date.parse(p.expires + "T23:59:59Z") < Date.now() ? "Ended " + niceDate(p.expires) : "Until " + niceDate(p.expires)); badge.className = "badge" + (p.expires && Date.parse(p.expires + "T23:59:59Z") < Date.now() ? " bad" : ""); };
+    const quick = (label, fn) => { const b = document.createElement("button"); b.className = "light small"; b.textContent = label; b.onclick = () => { p.expires = fn(); di.value = p.expires; refreshOut(); status(); }; return b; };
+    const badge = document.createElement("span");
+    dr.appendChild(di);
+    dr.appendChild(quick("+1 month", () => plusMonths(1)));
+    dr.appendChild(quick("+6 months", () => plusMonths(6)));
+    dr.appendChild(quick("+1 year", () => plusMonths(12)));
+    dr.appendChild(badge);
+    el.appendChild(dl); el.appendChild(dr);
+    status();
+
+    const sw = document.createElement("div"); sw.className = "switch";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = p.on !== false;
+    const st = document.createElement("span"); st.textContent = cb.checked ? "Allowed to play" : "BLOCKED";
+    cb.onchange = () => { p.on = cb.checked; st.textContent = cb.checked ? "Allowed to play" : "BLOCKED"; el.className = "person" + (cb.checked ? "" : " off"); refreshOut(); };
+    sw.appendChild(cb); sw.appendChild(st);
+    el.appendChild(sw);
+
+    const ml = document.createElement("label"); ml.textContent = "Message if blocked (optional)";
+    const mi = document.createElement("input"); mi.type = "text"; mi.value = p.message || ""; mi.placeholder = "Leave empty to use the general message";
+    mi.oninput = () => { p.message = mi.value; refreshOut(); };
+    el.appendChild(ml); el.appendChild(mi);
+
+    const actions = document.createElement("div"); actions.className = "row"; actions.style.marginTop = "10px";
+    const inv = document.createElement("button"); inv.className = "light"; inv.textContent = "📋 Copy invitation";
+    inv.onclick = () => copyText(invitation(p), inv);
+    const act = document.createElement("button"); act.className = "green"; act.textContent = "📋 Copy activation message";
+    act.onclick = () => copyText(activation(p), act);
+    const del = document.createElement("button"); del.className = "red"; del.textContent = "🗑 Remove";
+    del.onclick = () => { if (confirm("Remove " + (p.name || "this person") + "?")) { state.people.splice(i, 1); renderPeople(); refreshOut(); } };
+    actions.appendChild(inv); actions.appendChild(act); actions.appendChild(del);
+    el.appendChild(actions);
+
+    box.appendChild(el);
+  });
+}
+
+function invitation(p) {
+  return "Hello" + (p.name ? " " + p.name : "") + "! \uD83D\uDC4B Here is Kids Learning Adventure.\n" +
+    "1) Open this link in Chrome on your phone: " + GAME_URL + "\n" +
+    "2) Tap the \u22EE menu, then \u201CInstall app\u201D (iPhone: Safari, Share, Add to Home Screen).\n" +
+    "3) " + (state.paywall ? "You get a free trial of " + (Number(state.trialDays) || 7) + " days with every lesson." : "When the game asks, type your code: " + (p.code || "(make a code first)"));
+}
+
+function activation(p) {
+  if (!p.code) return "(Make a code first with the dice.)";
+  return "Thank you for your payment! \uD83C\uDF89\n" +
+    "Your code: " + p.code + "\n" +
+    (p.expires ? "It is valid until " + niceDate(p.expires) + ".\n" : "") +
+    "In the game, tap \u201C\uD83D\uDD11 Access code\u201D in the menu and type it. If you need help, reply here.";
+}
+
+function addPerson() {
+  state.people.push({ name: "", code: "", hash: "", on: true, expires: "", message: "" });
+  renderPeople(); refreshOut();
+}
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (e2) {}
+    document.body.removeChild(t);
+  }
+  if (btn) { const old = btn.textContent; btn.textContent = "\u2705 Copied"; setTimeout(() => { btn.textContent = old; }, 1500); }
+}
+
+function copyOut() {
+  copyText($("out").value);
+  $("copyMsg").textContent = "Copied. Now open status.json on GitHub and paste it in.";
+  $("copyMsg").className = "note ok";
+}
+
+async function importLive() {
+  const msg = $("importMsg");
+  msg.textContent = "Loading...";
+  try {
+    const res = await fetch(STATUS_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const live = await res.json();
+    ["enabled", "message", "notice", "latestVersion", "requireCode", "blockedMessage", "paywall", "trialDays"].forEach(k => { if (k in live) state[k] = live[k]; });
+    if (Array.isArray(live.freeCategories)) state.freeCategories = live.freeCategories;
+    if (live.payment) {
+      if ("whatsapp" in live.payment) state.whatsapp = live.payment.whatsapp;
+      if ("message" in live.payment) state.payMessage = live.payment.message;
+      if (Array.isArray(live.payment.plans)) state.plans = live.payment.plans.map(pl => ({ label: pl.label || "", price: pl.price || "" }));
+    }
+    let added = 0, updated = 0;
+    (Array.isArray(live.people) ? live.people : []).forEach(lp => {
+      if (!lp || !lp.hash) return;
+      const mine = state.people.find(p => personHash(p) === lp.hash);
+      if (mine) { mine.on = lp.on !== false; mine.name = mine.name || lp.name; mine.message = lp.message || ""; mine.expires = lp.expires || ""; updated++; }
+      else { state.people.push({ name: lp.name || "Person", code: "", hash: lp.hash, on: lp.on !== false, expires: lp.expires || "", message: lp.message || "" }); added++; }
+    });
+    syncInputs(); renderCats(); renderPlans(); renderPeople(); refreshOut();
+    msg.textContent = "Loaded. " + updated + " person(s) matched, " + added + " added (their codes are not known on this device).";
+  } catch (e) {
+    msg.textContent = "Could not load the file (" + e.message + "). Check the internet and try again.";
+  }
+}
+
+function syncInputs() {
+  $("enabled").checked = !!state.enabled;
+  $("message").value = state.message || "";
+  $("notice").value = state.notice || "";
+  $("requireCode").checked = !!state.requireCode;
+  $("blockedMessage").value = state.blockedMessage || "";
+  $("latestVersion").value = state.latestVersion;
+  $("paywall").checked = !!state.paywall;
+  $("trialDays").value = state.trialDays;
+  $("whatsapp").value = state.whatsapp || "";
+  $("payMessage").value = state.payMessage || "";
+}
+
+["enabled", "requireCode", "paywall"].forEach(id => { $(id).onchange = () => { state[id] = $(id).checked; refreshOut(); }; });
+[["message","message"],["notice","notice"],["blockedMessage","blockedMessage"],["latestVersion","latestVersion"],["trialDays","trialDays"],["whatsapp","whatsapp"],["payMessage","payMessage"]]
+  .forEach(([id, key]) => { $(id).oninput = () => { state[key] = $(id).value; refreshOut(); }; });
+
+// the GitHub edit link is worked out from the address of this page
+(function setEditLink() {
+  const h = location.hostname;
+  let url = "";
+  if (h.endsWith(".github.io")) {
+    const user = h.split(".")[0];
+    const repo = location.pathname.split("/")[1] || (user + ".github.io");
+    url = "https://github.com/" + user + "/" + repo + "/edit/main/status.json";
+  } else {
+    try { url = localStorage.getItem("learnAdvEditUrl") || ""; } catch (e) {}
+    $("editBox").style.display = "block";
+    $("editUrl").value = url;
+    $("editUrl").oninput = () => { try { localStorage.setItem("learnAdvEditUrl", $("editUrl").value.trim()); } catch (e) {} $("editLink").href = $("editUrl").value.trim() || "#"; };
+  }
+  $("editLink").href = url || "#";
+})();
+
+syncInputs();
+renderCats();
+renderPlans();
+renderPeople();
+refreshOut();
+</script>
+</body>
+</html>
