@@ -3789,6 +3789,9 @@ const TRIAL_KEY = "learnAdvTrial";
 const SEEN_KEY = "learnAdvLastSeen";
 const OFFSET_KEY = "learnAdvOffset";
 const DEFAULT_FREE = ["animals", "colors"];
+// Owner's preview: add ?preview=ended to the game's address to see the "trial finished" screens at once.
+// It only ever REMOVES access (nothing is saved), so it cannot be used to get extra time.
+const PREVIEW_ENDED = new URLSearchParams(location.search).get("preview") === "ended";
 let currentAccess = { level: "full", reason: "open" };
 let freeCats = DEFAULT_FREE.slice();
 let lastStatus = null;
@@ -3873,6 +3876,7 @@ function evaluateAccess(st) {
     }
 
     if (st.paywall === true) {                           // trial, then free lessons only
+        if (PREVIEW_ENDED) return { ok: true, level: "free", reason: "trial-ended", preview: true, person: person };
         if (licensed) return { ok: true, level: "full", reason: "licence", until: until, person: person };
         const days = Number.isFinite(Number(st.trialDays)) ? Number(st.trialDays) : 7;
         const left = trialDaysLeft(days);
@@ -4047,6 +4051,7 @@ function updateAccessUI() {
         text = a.reason === "expired"
             ? "⌛ Your access has ended. Free lessons are open. Tap to renew."
             : "🔒 The free trial has ended. Free lessons are open. Tap to unlock everything.";
+        if (a.preview) text = "👀 PREVIEW (nothing is saved). " + text;
         cls = "trialbanner ended";
     }
     document.querySelectorAll(".trialbanner").forEach(el => {

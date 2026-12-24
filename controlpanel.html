@@ -243,7 +243,9 @@ function refreshOut() {
   $("enabledLabel").textContent = state.enabled ? "Game is ON for everyone" : "Game is OFF for everyone";
   const warns = [];
   if (state.paywall) {
-    if (String(state.whatsapp || "").replace(/\D/g, "").length < 6) warns.push("Add your WhatsApp number, otherwise customers cannot contact you.");
+    const waDigits = String(state.whatsapp || "").replace(/\D/g, "");
+    if (waDigits.length < 6) warns.push("Add your WhatsApp number, otherwise customers cannot contact you.");
+    else if (waDigits.length === 9) warns.push("Your WhatsApp number looks like it has no country code. For Cameroon start with 237, for example 2376XXXXXXXX.");
     if (!state.plans.some(pl => pl.label && pl.price)) warns.push("Add at least one plan with a price.");
     if (!state.freeCategories.length) warns.push("No free lessons are ticked: after the trial nothing will be open.");
   }
