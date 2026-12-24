@@ -1,11 +1,11 @@
 {
   "enabled": true,
   "message": "The game is taking a short rest. Please check back soon!",
-  "notice": "Welcome to this game",
+  "notice": "Welcome To Learning Adventure ",
   "latestVersion": 1,
   "requireCode": false,
   "blockedMessage": "Your access to the game has been paused. Please ask the person who shared it with you.",
-  "paywall": false,
+  "paywall": true,
   "trialDays": 3,
   "freeCategories": [
     "animals",
