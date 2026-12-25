@@ -333,6 +333,7 @@ footer { text-align: center; font-size: 13px; padding: 15px; color: #e2e0ff; }
         <button class="back" id="voiceToggle" onclick="toggleVoice()">🎤 Speaking questions: On</button>
         <button class="back" onclick="openMicTest()">🔧 Microphone checks</button>
         <button class="back" onclick="openSoundTest()">🔊 Sound checks</button>
+        <button class="back" onclick="openStatusInfo()">ℹ️ Game status</button>
         <button class="back" id="codeMenuBtn" onclick="openCodeEntry()">🔑 Access code</button>
     </div>
 </section>
@@ -380,6 +381,16 @@ footer { text-align: center; font-size: 13px; padding: 15px; color: #e2e0ff; }
     <button class="back" onclick="backToMenu()">⬅ Back</button>
     <h2>🏆 My Achievements</h2>
     <div id="achievementContent"></div>
+</section>
+
+<!-- GAME STATUS -->
+<section id="statuscheck" class="panel hidden">
+    <button class="back" onclick="backToMenu()">⬅ Back</button>
+    <h2>ℹ️ Game status</h2>
+    <p style="text-align:center">What this phone knows about the trial and payment settings.</p>
+    <div style="text-align:center"><button class="checkbtn" id="statusBtn" onclick="runStatusInfo()">🔄 Check now</button></div>
+    <div id="statusRows"></div>
+    <div style="text-align:center;margin-top:12px"><button class="back" onclick="previewEnded()">👀 Preview the payment screen</button></div>
 </section>
 
 <!-- SOUND CHECKS -->
@@ -596,7 +607,7 @@ function saveData() {
 // ===================================
 
 function showScreen(id) {
-    document.querySelectorAll("#home,#menu,#game,#results,#achievements,#letters,#miccheck,#soundcheck,#playerform")
+    document.querySelectorAll("#home,#menu,#game,#results,#achievements,#letters,#miccheck,#soundcheck,#playerform,#statuscheck")
         .forEach(s => s.classList.add("hidden"));
     $(id).classList.remove("hidden");
     window.scrollTo(0, 0);
@@ -3694,6 +3705,101 @@ async function runSoundChecks() {
     $("soundTestSummary").textContent = problems === 0
         ? "✅ Sound works."
         : "❌ " + problems + " problem" + (problems > 1 ? "s" : "") + " found. Without a voice the game still shows everything in writing and plays the letter sounds, but it cannot speak the questions.";
+    btn.disabled = false;
+}
+
+// ===================================
+// GAME STATUS: shows exactly what settings this phone received
+// ===================================
+
+function openStatusInfo() {
+    stopEverything();
+    $("statusRows").innerHTML = "";
+    showScreen("statuscheck");
+    runStatusInfo();
+}
+
+function previewEnded() {
+    location.href = location.pathname + "?preview=ended";
+}
+
+async function runStatusInfo() {
+    const box = $("statusRows");
+    const btn = $("statusBtn");
+    btn.disabled = true;
+    box.innerHTML = "";
+
+    const r1 = addCheck("1. This game", box);
+    r1.set(null, "Version " + APP_VERSION + " • " + location.origin + location.pathname + (PREVIEW_ENDED ? " • PREVIEW MODE" : ""));
+
+    const r2 = addCheck("2. Settings file (status.json)", box);
+    const url = statusUrl();
+    let st = null;
+    if (!url) {
+        r2.set(false, "There is no web address to read it from (this copy runs from a saved file).");
+    } else {
+        r2.set("wait", "Reading " + url + " ...");
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 12000);
+        try {
+            const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store", signal: ctrl.signal });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error("HTTP " + res.status + (res.status === 404 ? " - the file was not found" : ""));
+            const text = await res.text();
+            try { st = JSON.parse(text); }
+            catch (e) { throw new Error("The file is not valid. The text pasted into GitHub is broken or has old text left in it (" + e.message + ")"); }
+            if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("The file does not hold the expected settings.");
+            r2.set(true, "Read correctly at " + new Date().toLocaleTimeString() + ".");
+            try {
+                localStorage.setItem(STATUS_KEY, JSON.stringify(st));
+                localStorage.setItem(STATUS_OK_KEY, String(Date.now()));
+            } catch (e) {}
+            applyStatus(st);
+        } catch (e) {
+            clearTimeout(timer);
+            r2.set(false, (e.name === "AbortError" ? "No answer within 12 seconds." : e.message) + " This phone is using the last settings it saved.");
+            st = cachedStatus();
+        }
+    }
+
+    const r3 = addCheck("3. Free trial", box);
+    if (!st) {
+        r3.set(null, "No settings are known yet, so there is no trial.");
+    } else if (st.paywall !== true) {
+        r3.set(false, "OFF. In status.json \u201Cpaywall\u201D is not true. In the control panel, tick \u201CFree trial, then only the free lessons\u201D, copy, paste into status.json and commit.");
+    } else {
+        const days = Number.isFinite(Number(st.trialDays)) ? Number(st.trialDays) : 7;
+        const left = trialDaysLeft(days);
+        r3.set(true, "ON: " + days + " days. This phone started its trial on " + new Date(trialStart()).toLocaleDateString() + " and has " + left + (left === 1 ? " day" : " days") + " left.");
+    }
+
+    const r4 = addCheck("4. Lessons that stay free", box);
+    if (st && st.paywall === true) {
+        const free = (Array.isArray(st.freeCategories) ? st.freeCategories : DEFAULT_FREE).map(c => categoryNames[c] || c);
+        r4.set(free.length ? true : false, free.length ? free.join(", ") : "None. After the trial nothing would be open.");
+    } else {
+        r4.set(null, "Not used while the trial is off.");
+    }
+
+    const r5 = addCheck("5. WhatsApp number", box);
+    const wa = st && st.payment ? String(st.payment.whatsapp || "").replace(/\D/g, "") : "";
+    if (!st) r5.set(null, "No settings known.");
+    else if (!wa) r5.set(false, "Not set. Type it in the control panel (with the country code), copy, paste into status.json and commit.");
+    else if (wa.length === 9) r5.set(false, "+" + wa + " has no country code. For Cameroon start with 237.");
+    else r5.set(true, "+" + wa + "  (the green button opens a chat with this number; it appears on the payment screen after the trial)");
+
+    const r6 = addCheck("6. Plans and prices", box);
+    const plans = st && st.payment && Array.isArray(st.payment.plans) ? st.payment.plans.filter(pl => pl && pl.label) : [];
+    if (!st) r6.set(null, "No settings known.");
+    else if (!plans.length) r6.set(false, "No plans.");
+    else r6.set(plans.some(pl => pl.price), plans.map(pl => pl.label + (pl.price ? " - " + pl.price : " - (no price yet)")).join(" | "));
+
+    const r7 = addCheck("7. This phone right now", box);
+    const a = currentAccess;
+    r7.set(null, a.level === "full"
+        ? "Full access (" + (a.reason === "trial" ? "free trial, " + a.left + " days left" : a.reason === "licence" ? "paid code" : "no trial is running") + ")."
+        : "Free lessons only (" + (a.reason === "expired" ? "access ended" : "trial finished") + ").");
+
     btn.disabled = false;
 }
 
