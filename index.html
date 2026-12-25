@@ -390,7 +390,11 @@ footer { text-align: center; font-size: 13px; padding: 15px; color: #e2e0ff; }
     <p style="text-align:center">What this phone knows about the trial and payment settings.</p>
     <div style="text-align:center"><button class="checkbtn" id="statusBtn" onclick="runStatusInfo()">🔄 Check now</button></div>
     <div id="statusRows"></div>
-    <div style="text-align:center;margin-top:12px"><button class="back" onclick="previewEnded()">👀 Preview the payment screen</button></div>
+    <div style="text-align:center;margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="back" onclick="previewEnded()">👀 Preview the payment screen</button>
+        <button class="back" onclick="refreshApp()">🔄 Get the newest version</button>
+    </div>
+    <p class="note" style="text-align:center;font-size:13px;color:#5a5280">Your players, points and stars are kept.</p>
 </section>
 
 <!-- SOUND CHECKS -->
@@ -3813,7 +3817,7 @@ async function runStatusInfo() {
 // The last answer is remembered, so a locked phone stays locked even when it is offline.
 // ===================================
 
-const APP_VERSION = 1;
+const APP_VERSION = 3;
 // Where status.json lives. On the web it is found next to the game automatically.
 // Only when you build an APK (the game then runs from a saved file) type the full address here,
 // for example "https://YOUR-NAME.github.io/YOUR-REPOSITORY/status.json".
@@ -3828,6 +3832,7 @@ const STATUS_KEY = "learnAdvStatus";
 const STATUS_OK_KEY = "learnAdvStatusOk";
 let lastStatusCheck = 0;
 let gameLocked = false;
+let updateReady = false;      // the saved copy of the game just learned about a newer version
 
 // ----- SHA-256 (so codes are never stored in readable form on GitHub) -----
 function sha256Hex(message) {
@@ -4138,7 +4143,7 @@ function applyStatus(st) {
         notice.classList.toggle("hidden", !text || !access.ok);
     }
     const bar = $("updateBar");
-    if (bar) bar.classList.toggle("hidden", !(st && Number(st.latestVersion) > APP_VERSION) || !access.ok);
+    if (bar) bar.classList.toggle("hidden", !((st && Number(st.latestVersion) > APP_VERSION) || updateReady) || !access.ok);
     updateAccessUI();
 }
 
@@ -4314,6 +4319,15 @@ function startStatusWatch() {
 
 function registerServiceWorker() {
     if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+    // The saved copy tells the game when a newer version has been downloaded
+    navigator.serviceWorker.addEventListener("message", e => {
+        if (e.data && e.data.type === "update-ready") {
+            updateReady = true;
+            applyStatus(cachedStatus());
+            const bar = $("updateBar");
+            if (bar && !gameLocked) bar.classList.remove("hidden");
+        }
+    });
     navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
